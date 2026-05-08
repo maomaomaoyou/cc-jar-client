@@ -1,0 +1,116 @@
+{
+  "name": "English",
+  "code": "en",
+  "claude": {
+    "welcome": {
+      "title": "🎉 Welcome to Claude Code",
+      "subtitle": "Your Intelligent Coding Assistant",
+      "description": "Claude Code is an AI coding tool developed by Anthropic that can help you:",
+      "features": [
+        "💻 Write, edit, and debug code",
+        "🔍 Analyze project structure and dependencies",
+        "📝 Generate documentation and comments",
+        "🧪 Run tests and commands",
+        "🔧 Fix errors and optimize code"
+      ],
+      "tip": "Tip: Type /help to see all available commands"
+    },
+    "input": {
+      "prefix": "›",
+      "placeholder": "Type your question or command...",
+      "loading": "Claude is thinking..."
+    },
+    "commands": {
+      "help": {
+        "title": "📚 Available Commands",
+        "description": "Claude Code supports the following commands:",
+        "list": [
+          { "cmd": "/help", "desc": "Show this help message" },
+          { "cmd": "/skills", "desc": "View all available skills" },
+          { "cmd": "/reload-plugins", "desc": "Reload all skills" },
+          { "cmd": "/clear", "desc": "Start a new conversation, clear context" },
+          { "cmd": "/exit", "desc": "Exit Claude Code" },
+          { "cmd": "/quit", "desc": "Exit Claude Code (alias)" }
+        ]
+      },
+      "skills": {
+        "title": "🛠️ Available Skills",
+        "loading": "Loading skills list...",
+        "empty": "No skills installed yet",
+        "installed": "{{count}} skills installed",
+        "usage": "Use /reload-plugins to reload skills"
+      },
+      "reload": {
+        "title": "🔄 Reload Skills",
+        "success": "✅ Skills reloaded successfully",
+        "error": "❌ Failed to reload skills"
+      },
+      "clear": {
+        "title": "🧹 Start New Conversation",
+        "success": "✅ Context cleared, starting new conversation"
+      },
+      "exit": {
+        "message": "👋 Thanks for using Claude Code, goodbye!"
+      }
+    },
+    "messages": {
+      "thinking": "🤔 Thinking...",
+      "typing": "⌨️ Typing...",
+      "processing": "⚙️ Processing...",
+      "done": "✅ Done",
+      "error": "❌ Error",
+      "warning": "⚠️ Warning",
+      "info": "ℹ️ Info",
+      "success": "✅ Success"
+    },
+    "editor": {
+      "save": "💾 Save File",
+      "edit": "✏️ Edit File",
+      "create": "📄 Create File",
+      "delete": "🗑️ Delete File",
+      "diff": "📊 Show Diff"
+    },
+    "shell": {
+      "run": "🏃 Run Command",
+      "output": "📤 Command Output",
+      "error": "❌ Command Execution Failed"
+    },
+    "file": {
+      "read": "📖 Read File",
+      "write": "📝 Write File",
+      "list": "📁 List Directory"
+    },
+    "tips": {
+      "title": "💡 Tips",
+      "items": [
+        "Use natural language to describe your needs",
+        "Ask Claude to explain code",
+        "Let Claude help you refactor and optimize",
+        "Use /clear to start a new topic"
+      ]
+    },
+    "errors": {
+      "generic": "An error occurred, please try again",
+      "api": "API request failed, please check your network connection",
+      "timeout": "Request timeout, please try again later",
+      "auth": "Authentication failed, please check your API key"
+    }
+  },
+  "ui": {
+    "menu": {
+      "file": "File",
+      "edit": "Edit",
+      "view": "View",
+      "claude": "Claude",
+      "help": "Help"
+    },
+    "buttons": {
+      "send": "Send",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "reject": "Reject",
+      "apply": "Apply",
+      "skip": "Skip"
+    }
+  }
+}

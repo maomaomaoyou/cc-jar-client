@@ -1,0 +1,119 @@
+name: Build & Release macOS
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: '构建架构'
+        required: false
+        default: 'arm64'
+        type: choice
+        options:
+          - arm64
+          - x64
+          - universal
+
+jobs:
+  build-mac:
+    name: Build macOS (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-latest
+          - arch: x64
+            runner: macos-13
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 生成 macOS 图标
+        run: |
+          if [ ! -f "assets/icon.icns" ] && [ -f "assets/icon.png" ]; then
+            echo "正在生成 icon.icns..."
+            mkdir -p assets/icon.iconset
+            sips -z 16 16     assets/icon.png --out assets/icon.iconset/icon_16x16.png
+            sips -z 32 32     assets/icon.png --out assets/icon.iconset/icon_16x16@2x.png
+            sips -z 32 32     assets/icon.png --out assets/icon.iconset/icon_32x32.png
+            sips -z 64 64     assets/icon.png --out assets/icon.iconset/icon_32x32@2x.png
+            sips -z 128 128   assets/icon.png --out assets/icon.iconset/icon_128x128.png
+            sips -z 256 256   assets/icon.png --out assets/icon.iconset/icon_128x128@2x.png
+            sips -z 256 256   assets/icon.png --out assets/icon.iconset/icon_256x256.png
+            sips -z 512 512   assets/icon.png --out assets/icon.iconset/icon_256x256@2x.png
+            sips -z 512 512   assets/icon.png --out assets/icon.iconset/icon_512x512.png
+            sips -z 1024 1024 assets/icon.png --out assets/icon.iconset/icon_512x512@2x.png
+            iconutil -c icns assets/icon.iconset -o assets/icon.icns
+            rm -rf assets/icon.iconset
+            echo "✓ icon.icns 生成完成"
+          fi
+
+      - name: 构建 macOS 安装包
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ matrix.arch }}" = "arm64" ]; then
+            npx electron-builder --mac --arm64 --publish never
+          else
+            npx electron-builder --mac --x64 --publish never
+          fi
+
+      - name: 上传 DMG (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CC罐子客户端-macOS-${{ matrix.arch }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+          retention-days: 7
+
+      - name: 上传到 Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.dmg
+            dist/*.zip
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+
+  # 检查并合并两个架构的结果（可选）
+  merge-release:
+    name: 创建统一 Release
+    needs: build-mac
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下载所有构建产物
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: 列出构建产物
+        run: find artifacts -type f -name "*.dmg" -o -name "*.zip" | sort
+
+      - name: 发布所有产物到 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/**/*.dmg
+            artifacts/**/*.zip
+          draft: false
+          prerelease: false
+          generate_release_notes: true

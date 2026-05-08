@@ -1,0 +1,27 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景 -->
+  <rect width="256" height="256" rx="48" fill="#0D0D0D"/>
+  
+  <!-- Claude 像素图标 - 放大的像素风格 -->
+  <!-- 左眼 -->
+  <rect x="56" y="80" width="32" height="32" fill="#D97757"/>
+  
+  <!-- 右眼 -->
+  <rect x="168" y="80" width="32" height="32" fill="#D97757"/>
+  
+  <!-- 头部 -->
+  <rect x="40" y="112" width="176" height="32" fill="#D97757"/>
+  
+  <!-- 左耳/角 -->
+  <rect x="56" y="144" width="32" height="32" fill="#D97757"/>
+  
+  <!-- 身体 -->
+  <rect x="88" y="176" width="80" height="16" fill="#D97757"/>
+  
+  <!-- 右耳/角 -->
+  <rect x="168" y="144" width="32" height="32" fill="#D97757"/>
+  
+  <!-- 瞳孔 - 黑色 -->
+  <rect x="64" y="88" width="16" height="16" fill="#0D0D0D"/>
+  <rect x="176" y="88" width="16" height="16" fill="#0D0D0D"/>
+</svg>

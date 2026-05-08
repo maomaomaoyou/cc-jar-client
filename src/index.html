@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CC罐子客户端</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ============================================
+       CC 罐子 v3.0 - Apple Spatial UI
+       设计语言: visionOS / macOS Sequoia
+       材质: 玻璃深度分层 + 毛玻璃 + 柔和阴影
+       ============================================ */
+
+    :root {
+      --surface-root: #0a0a0f;
+      --surface-elevated: #111118;
+      --surface-overlay: #181820;
+      --surface-glass: rgba(24, 24, 32, 0.55);
+      --surface-glass-strong: rgba(24, 24, 32, 0.72);
+      --surface-glass-heavy: rgba(18, 18, 24, 0.82);
+      --accent: #22c55e;
+      --accent-dim: #16a34a;
+      --accent-glow: rgba(34, 197, 94, 0.18);
+      --accent-glow-strong: rgba(34, 197, 94, 0.30);
+      --accent-subtle: rgba(34, 197, 94, 0.06);
+      --text-primary: #f5f5f7;
+      --text-secondary: #98989f;
+      --text-tertiary: #6e6e78;
+      --text-quaternary: #484852;
+      --border-subtle: rgba(255, 255, 255, 0.06);
+      --border-default: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.12);
+      --border-accent: rgba(34, 197, 94, 0.25);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+      --shadow-xl: 0 24px 80px rgba(0, 0, 0, 0.7), 0 4px 16px rgba(0, 0, 0, 0.5);
+      --shadow-glow: 0 0 40px var(--accent-glow), 0 0 80px rgba(34, 197, 94, 0.06);
+      --radius-xs: 6px;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 26px;
+      --radius-2xl: 32px;
+      --sidebar-width: 72px;
+      --header-height: 56px;
+      --statusbar-height: 36px;
+      --ease-spring: cubic-bezier(0.25, 0.1, 0.25, 1);
+      --ease-out: cubic-bezier(0, 0, 0.2, 1);
+      --duration-fast: 120ms;
+      --duration-normal: 250ms;
+      --duration-spring: 500ms;
+    }
+
+    [data-theme="paper"] {
+      --surface-root: #0c0a08;
+      --surface-elevated: #141210;
+      --surface-overlay: #1c1814;
+      --surface-glass: rgba(28, 24, 20, 0.55);
+      --surface-glass-strong: rgba(28, 24, 20, 0.72);
+      --surface-glass-heavy: rgba(20, 18, 16, 0.82);
+      --accent: #f59e0b;
+      --accent-dim: #d97706;
+      --accent-glow: rgba(245, 158, 11, 0.18);
+      --accent-glow-strong: rgba(245, 158, 11, 0.30);
+      --accent-subtle: rgba(245, 158, 11, 0.06);
+      --border-accent: rgba(245, 158, 11, 0.25);
+      --shadow-glow: 0 0 40px rgba(245, 158, 11, 0.15), 0 0 80px rgba(245, 158, 11, 0.05);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--text-quaternary); border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+    html, body {
+      height: 100%;
+      background: var(--surface-root);
+      color: var(--text-primary);
+      font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+      overflow: hidden;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    #app {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      position: relative;
+      background: var(--surface-root);
+    }
+
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .ambient-glow::before {
+      content: '';
+      position: absolute;
+      top: -30%; left: -20%;
+      width: 60%; height: 80%;
+      background: radial-gradient(ellipse at center, rgba(34, 197, 94, 0.04) 0%, transparent 70%);
+      animation: ambientShift1 20s ease-in-out infinite;
+    }
+    .ambient-glow::after {
+      content: '';
+      position: absolute;
+      bottom: -20%; right: -15%;
+      width: 50%; height: 60%;
+      background: radial-gradient(ellipse at center, rgba(34, 197, 94, 0.03) 0%, transparent 70%);
+      animation: ambientShift2 25s ease-in-out infinite;
+    }
+    @keyframes ambientShift1 {
+      0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.8; }
+      50% { transform: translate(40px, 30px) scale(1.15); opacity: 1; }
+    }
+    @keyframes ambientShift2 {
+      0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.6; }
+      50% { transform: translate(-30px, -20px) scale(1.2); opacity: 1; }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-width);
+      height: 100%;
+      background: var(--surface-glass-heavy);
+      backdrop-filter: blur(40px) saturate(180%);
+      -webkit-backdrop-filter: blur(40px) saturate(180%);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 0;
+      gap: 2px;
+      position: relative;
+      z-index: 10;
+      flex-shrink: 0;
+    }
+    .sidebar-logo {
+      width: 42px; height: 42px;
+      margin-bottom: 24px;
+      cursor: pointer;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--surface-overlay);
+      border: 1px solid var(--border-default);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--duration-spring) var(--ease-spring);
+    }
+    .sidebar-logo:hover {
+      transform: scale(1.06);
+      border-color: var(--border-accent);
+      box-shadow: var(--shadow-glow);
+    }
+    .sidebar-logo:active { transform: scale(0.96); }
+    .sidebar-logo img { width: 26px; height: 26px; image-rendering: pixelated; }
+
+    .nav-btn {
+      width: 44px; height: 44px;
+      border: none;
+      background: transparent;
+      color: var(--text-tertiary);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: all var(--duration-normal) var(--ease-out);
+    }
+    .nav-btn:hover { color: var(--text-secondary); background: rgba(255, 255, 255, 0.04); }
+    .nav-btn:active { transform: scale(0.94); }
+    .nav-btn.active { color: var(--accent); background: var(--accent-subtle); }
+    .nav-btn.active::before {
+      content: '';
+      position: absolute;
+      left: -14px; top: 50%;
+      transform: translateY(-50%);
+      width: 3px; height: 18px;
+      background: var(--accent);
+      border-radius: 0 3px 3px 0;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    .nav-btn svg { width: 20px; height: 20px; transition: transform var(--duration-fast) var(--ease-out); }
+    .nav-btn:hover svg { transform: scale(1.08); }
+    .nav-btn[data-tooltip]::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: calc(100% + 12px); top: 50%;
+      transform: translateY(-50%) scale(0.94);
+      padding: 6px 12px;
+      background: var(--surface-glass-strong);
+      backdrop-filter: blur(30px) saturate(180%);
+      -webkit-backdrop-filter: blur(30px) saturate(180%);
+      color: var(--text-primary);
+      font-size: 11px; font-weight: 500;
+      border-radius: var(--radius-xs);
+      white-space: nowrap;
+      opacity: 0; visibility: hidden;
+      transition: all var(--duration-fast) var(--ease-out);
+      border: 1px solid var(--border-default);
+      box-shadow: var(--shadow-md);
+      z-index: 1000; pointer-events: none;
+    }
+    .nav-btn:hover[data-tooltip]::after { opacity: 1; visibility: visible; transform: translateY(-50%) scale(1); }
+    .sidebar-divider { width: 20px; height: 1px; background: var(--border-subtle); margin: 4px 0; }
+    .sidebar-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
+
+    /* Main */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 5;
+      overflow: hidden;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    /* Header */
+    .header {
+      height: var(--header-height);
+      background: var(--surface-glass-strong);
+      backdrop-filter: blur(30px) saturate(180%);
+      -webkit-backdrop-filter: blur(30px) saturate(180%);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-xl);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      flex-shrink: 0;
+      -webkit-app-region: drag;
+    }
+    .header-left, .header-right { display: flex; align-items: center; gap: 8px; -webkit-app-region: no-drag; }
+    .header-title { font-size: 15px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.01em; }
+    .header-version {
+      font-size: 10px; font-weight: 500; color: var(--text-tertiary);
+      padding: 3px 10px; background: rgba(255, 255, 255, 0.03);
+      border-radius: 20px; border: 1px solid var(--border-subtle); letter-spacing: 0.02em;
+    }
+    .header-btn {
+      display: flex; align-items: center; gap: 6px;
+      padding: 7px 14px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-size: 12px; font-weight: 500;
+      cursor: pointer;
+      transition: all var(--duration-normal) var(--ease-out);
+      font-family: inherit;
+    }
+    .header-btn:hover { background: rgba(255, 255, 255, 0.04); border-color: var(--border-default); color: var(--text-primary); }
+    .header-btn:active { transform: scale(0.97); }
+    .header-btn svg { width: 15px; height: 15px; }
+
+    /* Content */
+    .content { flex: 1; display: flex; overflow: hidden; position: relative; }
+
+    /* Terminal Card */
+    .terminal-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-glass);
+      backdrop-filter: blur(30px) saturate(180%);
+      -webkit-backdrop-filter: blur(30px) saturate(180%);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-2xl);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+    .terminal-header {
+      height: 44px;
+      background: rgba(255, 255, 255, 0.015);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex; align-items: center;
+      padding: 0 16px; gap: 12px;
+    }
+    .terminal-tab {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 14px;
+      background: var(--accent-subtle);
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius-sm);
+      font-size: 12px; font-weight: 500;
+      color: var(--accent);
+      cursor: pointer;
+      transition: all var(--duration-normal) var(--ease-out);
+      font-family: inherit;
+    }
+    .terminal-tab:hover { background: rgba(34, 197, 94, 0.10); border-color: rgba(34, 197, 94, 0.35); }
+    .terminal-tab::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--accent-glow);
+      animation: pulse 2.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+    .terminal-toolbar { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+    .toolbar-btn {
+      padding: 5px 12px;
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xs);
+      color: var(--text-tertiary);
+      font-size: 11px; font-weight: 500;
+      cursor: pointer;
+      transition: all var(--duration-normal) var(--ease-out);
+      font-family: inherit;
+    }
+    .toolbar-btn:hover { background: var(--accent-subtle); border-color: var(--border-accent); color: var(--accent); box-shadow: 0 0 16px var(--accent-glow); }
+    .toolbar-btn:active { transform: scale(0.96); }
+    .terminal-viewport { flex: 1; position: relative; overflow: hidden; padding: 8px; }
+    #terminal { position: absolute; inset: 8px; border-radius: var(--radius-lg); overflow: hidden; }
+
+    /* Loading */
+    .loading-overlay {
+      position: absolute; inset: 0;
+      background: var(--surface-root);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 32px;
+      z-index: 100;
+      transition: opacity 0.6s var(--ease-out), visibility 0.6s var(--ease-out);
+    }
+    .loading-overlay.hidden { opacity: 0; visibility: hidden; }
+    .loading-spinner { width: 80px; height: 80px; position: relative; }
+    .loading-spinner::before {
+      content: '';
+      position: absolute; inset: 0;
+      border: 2.5px solid transparent;
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 1.1s linear infinite;
+    }
+    .loading-spinner::after {
+      content: '';
+      position: absolute; inset: 8px;
+      border: 2.5px solid transparent;
+      border-bottom-color: rgba(34, 197, 94, 0.4);
+      border-radius: 50%;
+      animation: spin 1.6s linear infinite reverse;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-core {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 40px; height: 40px;
+      background: var(--surface-overlay);
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border-default);
+      box-shadow: 0 0 30px var(--accent-glow);
+    }
+    .loading-core img { width: 24px; height: 24px; image-rendering: pixelated; }
+    .loading-title { font-size: 18px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.01em; margin-bottom: 8px; }
+    .loading-status { font-size: 13px; color: var(--text-tertiary); display: flex; align-items: center; gap: 8px; justify-content: center; }
+    .loading-dots { display: flex; gap: 4px; }
+    .loading-dots span { width: 5px; height: 5px; background: var(--accent); border-radius: 50%; animation: bounce 1.4s ease-in-out infinite both; }
+    .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+    .loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0s; }
+    @keyframes bounce { 0%, 80%, 100% { transform: scale(0); opacity: 0.3; } 40% { transform: scale(1); opacity: 1; } }
+
+    /* Statusbar */
+    .statusbar {
+      height: var(--statusbar-height);
+      background: var(--surface-glass-strong);
+      backdrop-filter: blur(30px) saturate(180%);
+      -webkit-backdrop-filter: blur(30px) saturate(180%);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-xl);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px;
+      font-size: 11px; color: var(--text-tertiary);
+      flex-shrink: 0;
+    }
+    .statusbar-left, .statusbar-right { display: flex; align-items: center; gap: 16px; }
+    .status-item { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+    .status-indicator { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent-glow); animation: pulse 2.5s ease-in-out infinite; }
+
+    /* Overlay */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0; visibility: hidden;
+      transition: all var(--duration-normal) var(--ease-out);
+      z-index: 999;
+    }
+    .overlay.show { opacity: 1; visibility: visible; }
+
+    /* Quick Panel */
+    .quick-panel {
+      position: absolute; top: 16px; right: 16px;
+      width: 280px;
+      background: var(--surface-glass-heavy);
+      backdrop-filter: blur(40px) saturate(200%);
+      -webkit-backdrop-filter: blur(40px) saturate(200%);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      box-shadow: var(--shadow-xl);
+      opacity: 0; visibility: hidden;
+      transform: translateY(-8px) scale(0.96);
+      transition: all var(--duration-spring) var(--ease-spring);
+      z-index: 100;
+    }
+    .quick-panel.show { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+    .quick-panel-title { font-size: 12px; font-weight: 600; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
+    .quick-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .quick-action-btn {
+      padding: 14px 10px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      font-size: 11px; font-weight: 500;
+      cursor: pointer;
+      transition: all var(--duration-normal) var(--ease-out);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      font-family: inherit;
+    }
+    .quick-action-btn:hover { background: var(--accent-subtle); border-color: var(--border-accent); color: var(--accent); transform: translateY(-1px); box-shadow: 0 2px 12px var(--accent-glow); }
+    .quick-action-btn:active { transform: scale(0.96); }
+    .quick-action-btn svg { width: 20px; height: 20px; }
+
+    /* Agent Panel */
+    .agent-panel {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.94);
+      width: 520px; max-height: 80vh;
+      background: var(--surface-glass-heavy);
+      backdrop-filter: blur(40px) saturate(200%);
+      -webkit-backdrop-filter: blur(40px) saturate(200%);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-2xl);
+      box-shadow: var(--shadow-xl);
+      opacity: 0; visibility: hidden;
+      transition: all var(--duration-spring) var(--ease-spring);
+      z-index: 1000; overflow: hidden;
+    }
+    .agent-panel.show { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); }
+    .agent-panel-header { padding: 20px 24px; border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .agent-panel-title { font-size: 16px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.01em; }
+    .agent-panel-close {
+      width: 30px; height: 30px;
+      border: none; background: rgba(255, 255, 255, 0.03);
+      border-radius: var(--radius-sm);
+      color: var(--text-tertiary);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all var(--duration-normal) var(--ease-out);
+      border: 1px solid var(--border-subtle);
+    }
+    .agent-panel-close:hover { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.25); color: #ef4444; }
+    .agent-panel-close:active { transform: scale(0.93); }
+    .agent-panel-content { padding: 20px 24px; max-height: calc(80vh - 75px); overflow-y: auto; }
+    .agent-list { display: flex; flex-direction: column; gap: 10px; }
+    .agent-card {
+      display: flex; align-items: center; gap: 14px;
+      padding: 16px;
+      background: rgba(255, 255, 255, 0.015);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      transition: all var(--duration-normal) var(--ease-out);
+    }
+    .agent-card:hover { border-color: var(--border-default); background: rgba(255, 255, 255, 0.03); transform: translateX(2px); }
+    .agent-icon { width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--surface-elevated); display: flex; align-items: center; justify-content: center; font-size: 22px; border: 1px solid var(--border-subtle); flex-shrink: 0; }
+    .agent-info { flex: 1; }
+    .agent-name { font-size: 14px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.01em; }
+    .agent-desc { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
+    .agent-card-btn {
+      padding: 7px 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-size: 12px; font-weight: 500;
+      cursor: pointer;
+      transition: all var(--duration-normal) var(--ease-out);
+      font-family: inherit; flex-shrink: 0;
+    }
+    .agent-card-btn:hover { background: var(--accent-subtle); border-color: var(--border-accent); color: var(--accent); }
+    .agent-card-btn:active { transform: scale(0.96); }
+    .agent-card-btn.installed { background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.2); color: var(--accent); cursor: default; }
+    .agent-card-btn.installing { background: var(--accent-subtle); border-color: var(--border-accent); color: var(--accent); cursor: wait; }
+    .agent-install-btn { padding: 7px 16px; background: var(--accent); border: none; border-radius: var(--radius-sm); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; transition: all var(--duration-normal) var(--ease-out); font-family: inherit; flex-shrink: 0; }
+    .agent-install-btn:hover { box-shadow: var(--shadow-glow); transform: translateY(-1px); }
+    .agent-install-btn:active { transform: scale(0.96); }
+
+    /* Command Panel */
+    .command-panel {
+      position: fixed; top: 80px; left: 50%;
+      transform: translateX(-50%) scale(0.96);
+      width: 600px; max-height: 480px;
+      background: var(--surface-glass-heavy);
+      backdrop-filter: blur(40px) saturate(200%);
+      -webkit-backdrop-filter: blur(40px) saturate(200%);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-2xl);
+      box-shadow: var(--shadow-xl);
+      opacity: 0; visibility: hidden;
+      transition: all var(--duration-spring) var(--ease-spring);
+      z-index: 1000; overflow: hidden;
+    }
+    .command-panel.show { opacity: 1; visibility: visible; transform: translateX(-50%) scale(1); }
+    .command-input-wrap { padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); }
+    .command-input {
+      width: 100%; padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-family: 'JetBrains Mono', 'Consolas', monospace;
+      outline: none;
+      transition: all var(--duration-normal) var(--ease-out);
+    }
+    .command-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .command-input::placeholder { color: var(--text-quaternary); }
+    .command-list { max-height: 380px; overflow-y: auto; padding: 8px 12px; }
+    .command-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer; transition: all var(--duration-fast) var(--ease-out); }
+    .command-item:hover, .command-item.selected { background: rgba(255, 255, 255, 0.03); }
+    .command-item.selected { background: var(--accent-subtle); border: 1px solid var(--border-accent); }
+    .command-key { padding: 3px 8px; background: rgba(255, 255, 255, 0.03); border-radius: var(--radius-xs); font-size: 11px; font-weight: 600; color: var(--accent); border: 1px solid var(--border-subtle); font-family: 'JetBrains Mono', 'Consolas', monospace; flex-shrink: 0; }
+    .command-desc { font-size: 12px; color: var(--text-secondary); }
+
+    /* Guide Panel */
+    .guide-panel {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.94);
+      width: 600px; max-height: 85vh;
+      background: var(--surface-glass-heavy);
+      backdrop-filter: blur(40px) saturate(200%);
+      -webkit-backdrop-filter: blur(40px) saturate(200%);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-2xl);
+      box-shadow: var(--shadow-xl);
+      opacity: 0; visibility: hidden;
+      transition: all var(--duration-spring) var(--ease-spring);
+      z-index: 1000; overflow: hidden;
+    }
+    .guide-panel.show { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); }
+    .guide-header { padding: 32px; text-align: center; border-bottom: 1px solid var(--border-subtle); background: linear-gradient(180deg, var(--accent-subtle) 0%, transparent 100%); }
+    .guide-icon { width: 64px; height: 64px; margin: 0 auto 16px; background: var(--surface-overlay); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-default); box-shadow: 0 0 30px var(--accent-glow); }
+    .guide-icon img { width: 36px; height: 36px; image-rendering: pixelated; }
+    .guide-title { font-size: 22px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; }
+    .guide-subtitle { font-size: 13px; color: var(--text-tertiary); margin-top: 4px; }
+    .guide-content { padding: 28px 32px; max-height: calc(85vh - 210px); overflow-y: auto; }
+    .guide-section { margin-bottom: 24px; }
+    .guide-section-title { font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .guide-section-title::before { content: ''; width: 3px; height: 14px; background: var(--accent); border-radius: 2px; }
+    .guide-text { font-size: 13px; line-height: 1.8; color: var(--text-secondary); }
+    .guide-text code { padding: 2px 8px; background: rgba(255, 255, 255, 0.03); border-radius: var(--radius-xs); font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: 11px; color: var(--accent); border: 1px solid var(--border-subtle); }
+    .guide-footer { padding: 16px 32px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-end; gap: 10px; }
+    .guide-btn { padding: 9px 22px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; cursor: pointer; transition: all var(--duration-normal) var(--ease-out); font-family: inherit; }
+    .guide-btn-secondary { background: transparent; border: 1px solid var(--border-default); color: var(--text-secondary); }
+    .guide-btn-secondary:hover { background: rgba(255, 255, 255, 0.03); border-color: var(--border-strong); color: var(--text-primary); }
+    .guide-btn-primary { background: var(--accent); border: none; color: #fff; }
+    .guide-btn-primary:hover { box-shadow: var(--shadow-glow); transform: translateY(-1px); }
+    .guide-btn-primary:active, .guide-btn-secondary:active { transform: scale(0.97); }
+    .guide-checkbox { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-tertiary); cursor: pointer; user-select: none; flex: 1; }
+    .guide-checkbox input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+    /* Locale Panel */
+    .locale-panel {
+      position: absolute; top: 64px; right: 20px;
+      width: 300px;
+      background: var(--surface-glass-heavy);
+      backdrop-filter: blur(40px) saturate(200%);
+      -webkit-backdrop-filter: blur(40px) saturate(200%);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-xl);
+      opacity: 0; visibility: hidden;
+      transform: translateY(-8px);
+      transition: all var(--duration-spring) var(--ease-spring);
+      z-index: 100;
+    }
+    .locale-panel.show { opacity: 1; visibility: visible; transform: translateY(0); }
+    .locale-header { padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); }
+    .locale-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+    .locale-list { padding: 8px; }
+    .locale-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer; transition: all var(--duration-fast) var(--ease-out); }
+    .locale-item:hover { background: rgba(255, 255, 255, 0.03); }
+    .locale-flag { font-size: 18px; }
+    .locale-name { flex: 1; font-size: 13px; color: var(--text-secondary); font-weight: 500; }
+    .locale-check { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity var(--duration-fast) var(--ease-out); }
+    .locale-item.active .locale-check { opacity: 1; }
+    .locale-item.active .locale-name { color: var(--text-primary); }
+
+    /* About Panel */
+    .about-panel {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.94);
+      width: 480px; max-height: 85vh;
+      background: var(--surface-glass-heavy);
+      backdrop-filter: blur(40px) saturate(200%);
+      -webkit-backdrop-filter: blur(40px) saturate(200%);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-2xl);
+      box-shadow: var(--shadow-xl);
+      opacity: 0; visibility: hidden;
+      transition: all var(--duration-spring) var(--ease-spring);
+      z-index: 1000; overflow: hidden;
+    }
+    .about-panel.show { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); }
+    .about-header { padding: 28px; text-align: center; border-bottom: 1px solid var(--border-subtle); background: linear-gradient(180deg, var(--accent-subtle) 0%, transparent 100%); }
+    .about-icon { width: 72px; height: 72px; margin: 0 auto 16px; background: var(--surface-overlay); border-radius: var(--radius-xl); display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-default); box-shadow: 0 0 30px var(--accent-glow); }
+    .about-icon img { width: 44px; height: 44px; image-rendering: pixelated; }
+    .about-title { font-size: 18px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; }
+    .about-version { font-size: 12px; color: var(--text-tertiary); font-family: 'JetBrains Mono', 'Consolas', monospace; margin-top: 4px; }
+    .about-content { padding: 24px 28px; max-height: calc(85vh - 250px); overflow-y: auto; }
+    .about-row { display: flex; align-items: flex-start; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--border-subtle); }
+    .about-row:last-child { border-bottom: none; }
+    .about-label { width: 72px; flex-shrink: 0; font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+    .about-value { flex: 1; font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+    .about-value a { color: var(--accent); text-decoration: none; }
+    .about-value a:hover { text-decoration: underline; }
+    .about-footer { padding: 14px 28px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: center; }
+    .about-close-btn { padding: 9px 28px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; cursor: pointer; transition: all var(--duration-normal) var(--ease-out); background: var(--accent); border: none; color: #fff; font-family: inherit; }
+    .about-close-btn:hover { box-shadow: var(--shadow-glow); transform: translateY(-1px); }
+    .about-close-btn:active { transform: scale(0.97); }
+
+    /* CMD buttons */
+    .cmd-category { font-size: 10px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.06em; padding: 16px 16px 6px; }
+    .cmd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; padding: 0 16px 8px; }
+    .cmd-btn { padding: 8px 12px; background: rgba(255, 255, 255, 0.015); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-secondary); cursor: pointer; transition: all var(--duration-fast) var(--ease-out); text-align: left; font-family: inherit; display: flex; flex-direction: column; gap: 2px; }
+    .cmd-btn:hover { background: var(--accent-subtle); border-color: var(--border-accent); color: var(--accent); }
+    .cmd-btn:active { transform: scale(0.97); }
+    .cmd-btn-name { font-size: 12px; font-weight: 600; font-family: 'JetBrains Mono', 'Consolas', monospace; }
+    .cmd-btn-desc { font-size: 11px; color: var(--text-tertiary); }
+    .cmd-btn:hover .cmd-btn-desc { color: var(--accent); }
+    .cmd-btn-shortcut { border-color: rgba(255, 255, 255, 0.04); }
+    .cmd-btn-shortcut .cmd-btn-name { color: var(--text-tertiary); font-size: 11px; }
+    .cmd-no-results { padding: 24px; text-align: center; color: var(--text-tertiary); font-size: 13px; }
+
+    /* Update notification */
+    #updateNotification {
+      position: fixed; top: 16px; right: 16px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      z-index: 10000; cursor: pointer;
+      font-size: 12px; font-weight: 500;
+      max-width: 300px;
+      transition: all var(--duration-normal) var(--ease-out);
+      font-family: inherit;
+      backdrop-filter: blur(30px) saturate(180%);
+      -webkit-backdrop-filter: blur(30px) saturate(180%);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .sidebar { width: 56px; }
+      .nav-btn { width: 36px; height: 36px; border-radius: var(--radius-sm); }
+      .nav-btn svg { width: 18px; height: 18px; }
+      .main { padding: 8px; gap: 8px; }
+      .sidebar-logo { width: 34px; height: 34px; border-radius: var(--radius-sm); }
+      .sidebar-logo img { width: 22px; height: 22px; }
+    }
+
+    /* Accessibility */
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-xs); }
+    ::selection { background: rgba(34, 197, 94, 0.25); color: var(--text-primary); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+
+    /* xterm */
+    .xterm { padding: 0 !important; }
+    .xterm-screen { background: transparent !important; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="ambient-glow"></div>
+
+    <nav class="sidebar">
+      <div class="sidebar-logo" onclick="showGuide()" title="CC 罐子">
+        <img src="assets/wither-rose.png" alt="CC 罐子">
+      </div>
+      <button class="nav-btn active" data-tooltip="终端" onclick="showPanel('terminal')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h7"/></svg>
+      </button>
+      <button class="nav-btn" data-tooltip="Skills" onclick="sendQuickAction('skills')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      </button>
+      <button class="nav-btn" data-tooltip="重新加载" onclick="sendQuickAction('reload')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+      </button>
+      <div class="sidebar-divider"></div>
+      <button class="nav-btn" data-tooltip="帮助" onclick="sendQuickAction('help')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </button>
+      <button class="nav-btn" data-tooltip="清除" onclick="sendQuickAction('clear')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+      </button>
+      <div class="sidebar-bottom">
+        <div class="sidebar-divider"></div>
+        <button class="nav-btn" data-tooltip="Agent 安装" onclick="toggleAgentPanel()">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+        </button>
+        <button class="nav-btn" data-tooltip="新手指引" onclick="showGuide()">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <main class="main">
+      <header class="header">
+        <div class="header-left">
+          <span class="header-title">CC罐子客户端</span>
+          <span class="header-version">v3.0.0</span>
+        </div>
+        <div class="header-right">
+          <button class="header-btn" onclick="switchLanguage()">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+            <span id="langText">English</span>
+          </button>
+          <button class="header-btn" onclick="toggleLocalePack()">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M3 12h18M3 19h18M8 5v14M16 5v14"/></svg>
+            <span>语言包</span>
+          </button>
+          <button class="header-btn" onclick="toggleCommands()">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+            <span>命令</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="terminal-card">
+          <div class="terminal-header">
+            <div class="terminal-tab" onclick="focusTerminal()">Claude Code</div>
+            <div class="terminal-toolbar">
+              <button class="toolbar-btn" onclick="sendQuickAction('skills')">Skills</button>
+              <button class="toolbar-btn" onclick="sendQuickAction('help')">Help</button>
+              <button class="toolbar-btn" onclick="toggleQuickPanel()">快捷</button>
+            </div>
+          </div>
+          <div class="terminal-viewport" id="terminalViewport">
+            <div id="terminal"></div>
+            <div class="loading-overlay" id="terminalLoading">
+              <div class="loading-spinner">
+                <div class="loading-core"><img src="assets/wither-rose.png" alt="CC 罐子"></div>
+              </div>
+              <div>
+                <div class="loading-title">正在启动 CC 罐子</div>
+                <div class="loading-status">
+                  <span>初始化中</span>
+                  <div class="loading-dots"><span></span><span></span><span></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-panel" id="quickPanel">
+          <div class="quick-panel-title">快捷操作</div>
+          <div class="quick-actions">
+            <button class="quick-action-btn" onclick="sendQuickAction('skills')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><span>Skills</span></button>
+            <button class="quick-action-btn" onclick="sendQuickAction('help')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>帮助</span></button>
+            <button class="quick-action-btn" onclick="sendQuickAction('clear')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg><span>清除</span></button>
+            <button class="quick-action-btn" onclick="sendQuickAction('restart')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>重启</span></button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="statusbar">
+        <div class="statusbar-left">
+          <div class="status-item"><div class="status-indicator"></div><span id="statusText">就绪</span></div>
+          <span id="agentStatus">Claude Code</span>
+        </div>
+        <div class="statusbar-right">
+          <span id="terminalInfo">Terminal</span>
+          <span id="modInfo">Mods: 0</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="overlay" id="overlay" onclick="closeAllPanels()"></div>
+
+  <div class="agent-panel" id="agentPanel">
+    <div class="agent-panel-header">
+      <span class="agent-panel-title">Agent 安装</span>
+      <button class="agent-panel-close" onclick="toggleAgentPanel()"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div class="agent-panel-content"><div class="agent-list" id="agentList"></div></div>
+  </div>
+
+  <div class="command-panel" id="commandPanel">
+    <div class="command-input-wrap"><input type="text" class="command-input" id="commandInput" placeholder="搜索命令..."></div>
+    <div class="command-list" id="commandList"></div>
+  </div>
+
+  <div class="locale-panel" id="localePanel">
+    <div class="locale-header"><div class="locale-title">选择语言</div></div>
+    <div class="locale-list">
+      <div class="locale-item active" onclick="selectLocale('zh')"><span class="locale-flag">&#127464;&#127475;</span><span class="locale-name">简体中文</span><div class="locale-check"><svg width="10" height="10" fill="none" stroke="#fff" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></div></div>
+      <div class="locale-item" onclick="selectLocale('en')"><span class="locale-flag">&#127482;&#127480;</span><span class="locale-name">English</span><div class="locale-check"><svg width="10" height="10" fill="none" stroke="#fff" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></div></div>
+    </div>
+  </div>
+
+  <div class="guide-panel" id="guidePanel">
+    <div class="guide-header">
+      <div class="guide-icon"><img src="assets/wither-rose.png" alt="CC 罐子"></div>
+      <div class="guide-title">欢迎使用 CC 罐子</div>
+      <div class="guide-subtitle">Claude Code 桌面封装 · 完整新手指引</div>
+    </div>
+    <div class="guide-content">
+      <div class="guide-section">
+        <div class="guide-section-title">CC 罐子是什么</div>
+        <div class="guide-text">CC 罐子是一款基于 Electron 的桌面应用，将 <code>Claude Code CLI</code> 封装为带玻璃态界面的现代化终端。支持中文界面、本地化语言包、Agent 一键安装、Mod 扩展系统、多皮肤切换等功能，让 AI 编程体验更舒适。</div>
+      </div>
+      <div class="guide-section">
+        <div class="guide-section-title">界面布局</div>
+        <div class="guide-text">应用分为三个区域：<br><b>左侧边栏</b> — 导航按钮和快捷操作<br><b>中间主区域</b> — Claude Code 终端 + 顶部工具栏<br><b>底部状态栏</b> — 运行状态、Mod 数量</div>
+      </div>
+      <div class="guide-section">
+        <div class="guide-section-title">左侧边栏功能</div>
+        <div class="guide-text">
+          <b>🐱 Logo</b> — 点击可重新打开本新手指引<br>
+          <b>终端</b> — 主工作区，Claude Code 在此运行<br>
+          <b>⚡ Skills</b> — 查看已安装的技能列表<br>
+          <b>🔄 重新加载</b> — 重载所有插件和技能<br>
+          <b>❓ 帮助</b> — 显示 Claude Code 帮助信息<br>
+          <b>🗑 清除</b> — 清空当前终端会话<br>
+          <b>📦 Agent 安装</b> — 一键安装 Claude Code CLI / Hermes Agent<br>
+          <b>📖 新手指引</b> — 随时重新查看本教程<br>
+          <i>鼠标悬停按钮可查看提示文字</i>
+        </div>
+      </div>
+      <div class="guide-section">
+        <div class="guide-section-title">顶部工具栏</div>
+        <div class="guide-text">
+          <b>语言切换按钮</b> — 切换界面语言（中文 / 英文）<br>
+          <b>语言包按钮</b> — 切换 Claude Code 本身的显示语言（中文 / English），切换后自动重启 Agent<br>
+          <b>命令按钮</b> — 打开命令面板，搜索并执行 Claude Code 全部命令
+        </div>
+      </div>
+      <div class="guide-section">
+        <div class="guide-section-title">终端操作区</div>
+        <div class="guide-text">
+          <b>Claude Code 标签</b> — 点击聚焦终端<br>
+          <b>Skills / Help / 快捷按钮</b> — 相当于终端中输入对应命令<br>
+          终端支持 <b>拖放文件</b> 到窗口来粘贴路径<br>
+          <b>右键菜单</b> 提供复制、粘贴、全选、清除功能
+        </div>
+      </div>
+      <div class="guide-section">
+        <div class="guide-section-title">快捷键</div>
+        <div class="guide-text">
+          <code>Ctrl+C</code> — 复制选中文本（无选中时发送中断信号）<br>
+          <code>Ctrl+V</code> — 粘贴剪贴板内容<br>
+          <code>Ctrl+A</code> — 全选终端内容<br>
+          <code>Ctrl+L</code> — 清屏<br>
+          <code>Ctrl+=</code> — 放大字体<br>
+          <code>Ctrl+-</code> — 缩小字体<br>
+          <code>Ctrl+0</code> — 恢复默认字体大小<br>
+          <code>Ctrl+Shift+C</code> — 复制（备用）<br>
+          <code>Ctrl+Shift+V</code> — 粘贴（备用）
+        </div>
+      </div>
+      <div class="guide-section">
+        <div class="guide-section-title">命令面板</div>
+        <div class="guide-text">点击顶部「命令」按钮打开命令面板，可搜索 Claude Code 的所有命令，包括：<code>/help</code>、<code>/clear</code>、<code>/compact</code>、<code>/model</code>、<code>/config</code>、<code>/skills</code>、<code>/plan</code>、<code>/review</code>、<code>/mcp</code>、<code>/theme</code> 等数十个命令，分类浏览或直接搜索。</div>
+      </div>
+      <div class="guide-section">
+        <div class="guide-section-title">Agent 一键安装</div>
+        <div class="guide-text">点击左侧「Agent 安装」按钮打开面板，可一键安装：<br><b>Claude Code CLI</b> — Anthropic 官方终端 AI 编程助手<br><b>Hermes Agent</b> — Nous Research 开源自主 AI 智能体<br>选择目录后自动执行安装命令，安装完成后会在终端提示。</div>
+      </div>
+      <div class="guide-section">
+        <div class="guide-section-title">皮肤切换</div>
+        <div class="guide-text">通过菜单栏 <b>视图 → 皮肤</b> 切换：<br><b>深色模式</b> — 经典暗色主题，绿色强调色<br><b>棕色模式</b> — 暖棕色调，橙色强调色<br>皮肤偏好会自动保存，下次启动时恢复。</div>
+      </div>
+      <div class="guide-section">
+        <div class="guide-section-title">Mod 扩展系统</div>
+        <div class="guide-text">CC 罐子支持 Mod 扩展机制。将 Mod 文件夹放入 <code>mods/</code> 目录即可自动加载。<br>内置 Mod 包括：CC Pro、CC Switch Hub、Mod Manager、Mod Security、Skills Market、Terminal Clock 等。<br>Mod 可以扩展 UI、菜单、主题、终端功能等。底部状态栏显示已加载的 Mod 数量。</div>
+      </div>
+      <div class="guide-section">
+        <div class="guide-section-title">CC Switch 加速</div>
+        <div class="guide-text">如果 Claude Code 连接慢或无响应，可安装 <b>CC Switch</b>（<code>npm install -g @anthropic-ai/claude-code-switch</code>）来使用中转 API 加速访问。详见菜单栏 <b>帮助 → CC Switch 配置说明</b>。</div>
+      </div>
+      <div class="guide-section">
+        <div class="guide-section-title">自动更新</div>
+        <div class="guide-text">启动时会自动检查更新，发现新版本后右上角弹出通知，点击即可下载。下载完成后可选择立即重启安装。也可通过菜单手动检查更新。</div>
+      </div>
+    </div>
+    <div class="guide-footer">
+      <label class="guide-checkbox"><input type="checkbox" id="guideDontShowAgain"> 下次不再提醒</label>
+      <button class="guide-btn guide-btn-secondary" onclick="closeGuide()">关闭</button>
+      <button class="guide-btn guide-btn-primary" onclick="hideGuide()">开始使用</button>
+    </div>
+  </div>
+
+  <div class="about-panel" id="aboutPanel">
+    <div class="about-header">
+      <div class="about-icon"><img src="assets/wither-rose.png" alt="CC 罐子"></div>
+      <div class="about-title">CC 罐子</div>
+      <div class="about-version">v3.0.0</div>
+    </div>
+    <div class="about-content">
+      <div class="about-row">
+        <div class="about-label">软件</div>
+        <div class="about-value">Claude Code 桌面终端封装</div>
+      </div>
+      <div class="about-row">
+        <div class="about-label">开发者</div>
+        <div class="about-value">本软件由猫又大总管开发</div>
+      </div>
+      <div class="about-row">
+        <div class="about-label">技术栈</div>
+        <div class="about-value">Electron + Node.js + xterm.js</div>
+      </div>
+      <div class="about-row">
+        <div class="about-label">授权</div>
+        <div class="about-value">MIT License</div>
+      </div>
+      <div class="about-row">
+        <div class="about-label">仓库</div>
+        <div class="about-value"><a href="#" onclick="openExternal('https://github.com/AliBahaari/Claude-Code-Switch'); return false;">GitHub</a></div>
+      </div>
+      <div class="about-row">
+        <div class="about-label">Agent</div>
+        <div class="about-value">支持 Claude Code / Hermes Agent</div>
+      </div>
+    </div>
+    <div class="about-footer">
+      <button class="about-close-btn" onclick="toggleAboutPanel()">关闭</button>
+    </div>
+  </div>
+
+  <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css">
+  <script src="../node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
